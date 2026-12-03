@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useLocation, useParams } from 'react-router-dom'
 import QualitySensitiveStudentsPanel from '../components/QualitySensitiveStudentsPanel'
 import SensitiveAgeScale from '../components/SensitiveAgeScale'
@@ -70,30 +70,9 @@ function exerciseToForm(ex) {
   }
 }
 
-function ExerciseForm({ title, form, formError, saving, onFieldChange, onSubmit, onCancel }) {
+function ExerciseExtraFields({ form, onFieldChange }) {
   return (
-    <form onSubmit={onSubmit} className={`${vk.cardPadded} space-y-2`}>
-      <h3 className={vk.h2}>{title}</h3>
-      <label className="block">
-        <span className={vk.label}>Название *</span>
-        <input
-          type="text"
-          required
-          value={form.title}
-          onChange={(e) => onFieldChange('title', e.target.value)}
-          className={vk.input}
-        />
-      </label>
-      <label className="block">
-        <span className={vk.label}>Цель / смысл *</span>
-        <textarea
-          required
-          rows={2}
-          value={form.intent}
-          onChange={(e) => onFieldChange('intent', e.target.value)}
-          className={textareaClass}
-        />
-      </label>
+    <div className="space-y-2">
       <label className="block">
         <span className={vk.label}>Подсказки</span>
         <textarea
@@ -118,10 +97,8 @@ function ExerciseForm({ title, form, formError, saving, onFieldChange, onSubmit,
           rows={2}
           value={form.contraindications}
           onChange={(e) => onFieldChange('contraindications', e.target.value)}
-          placeholder="Например: лишний вес, травма колена"
           className={textareaClass}
         />
-        <p className={`mt-0.5 ${vk.mutedXs}`}>Если заполнено — в списке появится красный «!».</p>
       </label>
       <div className={`${vk.previewCard} space-y-2`}>
         <p className="text-[13px] font-semibold text-[#2c2d2e]">Объём по возрасту</p>
@@ -131,7 +108,6 @@ function ExerciseForm({ title, form, formError, saving, onFieldChange, onSubmit,
             type="text"
             value={form.doseUnder12}
             onChange={(e) => onFieldChange('doseUnder12', e.target.value)}
-            placeholder="2×5, отдых 1–2 мин"
             className={vk.input}
           />
         </label>
@@ -141,7 +117,6 @@ function ExerciseForm({ title, form, formError, saving, onFieldChange, onSubmit,
             type="text"
             value={form.dose13to15}
             onChange={(e) => onFieldChange('dose13to15', e.target.value)}
-            placeholder="3×6–8"
             className={vk.input}
           />
         </label>
@@ -151,7 +126,6 @@ function ExerciseForm({ title, form, formError, saving, onFieldChange, onSubmit,
             type="text"
             value={form.dose16Plus}
             onChange={(e) => onFieldChange('dose16Plus', e.target.value)}
-            placeholder="4×6"
             className={vk.input}
           />
         </label>
@@ -186,7 +160,6 @@ function ExerciseForm({ title, form, formError, saving, onFieldChange, onSubmit,
           type="url"
           value={form.webmSrc}
           onChange={(e) => onFieldChange('webmSrc', e.target.value)}
-          placeholder="https://..."
           className={vk.input}
         />
       </label>
@@ -196,10 +169,99 @@ function ExerciseForm({ title, form, formError, saving, onFieldChange, onSubmit,
           type="url"
           value={form.gifSrc}
           onChange={(e) => onFieldChange('gifSrc', e.target.value)}
-          placeholder="https://..."
           className={vk.input}
         />
       </label>
+    </div>
+  )
+}
+
+function ExerciseNameAdd({
+  title,
+  intent,
+  saving,
+  error,
+  onTitleChange,
+  onIntentChange,
+  onNameFocus,
+  onNameBlur,
+  onSubmit,
+}) {
+  const goalRef = useRef(null)
+  const named = title.trim().length > 0
+
+  return (
+    <form onSubmit={onSubmit}>
+      <input
+        type="text"
+        value={title}
+        onChange={(e) => onTitleChange(e.target.value)}
+        onFocus={onNameFocus}
+        onBlur={onNameBlur}
+        onKeyDown={(e) => {
+          if (e.key !== 'Enter') return
+          e.preventDefault()
+          if (title.trim()) goalRef.current?.focus()
+        }}
+        placeholder="Название"
+        aria-label="Название"
+        autoComplete="off"
+        className={vk.input}
+      />
+      {named ? (
+        <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+          <div className="min-w-[12rem] flex-[1_1_12rem]">
+            <input
+              ref={goalRef}
+              type="text"
+              required
+              value={intent}
+              onChange={(e) => onIntentChange(e.target.value)}
+              placeholder="Цель"
+              aria-label="Цель"
+              autoComplete="off"
+              className={vk.input}
+            />
+          </div>
+          <button type="submit" disabled={saving} className={`${vk.btnPrimary} shrink-0`}>
+            {saving ? 'Сохранение…' : 'Добавить'}
+          </button>
+        </div>
+      ) : null}
+      {error ? (
+        <p className="mt-1.5 text-[13px] text-[#e64646]" role="alert">
+          {error}
+        </p>
+      ) : null}
+    </form>
+  )
+}
+
+function ExerciseForm({ form, formError, saving, onFieldChange, onSubmit, onCancel }) {
+  return (
+    <form onSubmit={onSubmit} className={`${vk.cardPadded} space-y-2`}>
+      <h3 className={vk.h2}>Редактирование</h3>
+      <label className="block">
+        <span className={vk.label}>Название</span>
+        <input
+          type="text"
+          required
+          value={form.title}
+          onChange={(e) => onFieldChange('title', e.target.value)}
+          className={vk.input}
+        />
+      </label>
+      <label className="block">
+        <span className={vk.label}>Цель</span>
+        <textarea
+          required
+          rows={2}
+          value={form.intent}
+          onChange={(e) => onFieldChange('intent', e.target.value)}
+          className={textareaClass}
+        />
+      </label>
+      <ExerciseExtraFields form={form} onFieldChange={onFieldChange} />
       {formError ? (
         <p className="text-[13px] text-[#e64646]" role="alert">
           {formError}
@@ -312,10 +374,14 @@ function MotorQualityDetailPage({ coachId, onOpenStudent }) {
   } = useStudentsInSensitivePeriodForQuality(coachId, item?.title)
   const [form, setForm] = useState(EMPTY_FORM)
   const [editingId, setEditingId] = useState(null)
-  const [formOpen, setFormOpen] = useState(false)
+  const [draftTitle, setDraftTitle] = useState('')
+  const [draftIntent, setDraftIntent] = useState('')
+  const [nameFocused, setNameFocused] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [creating, setCreating] = useState(false)
   const [deletingId, setDeletingId] = useState(null)
   const [formError, setFormError] = useState(null)
+  const [createError, setCreateError] = useState(null)
   const [saveNotice, setSaveNotice] = useState(null)
   const [selectedExerciseId, setSelectedExerciseId] = useState(null)
   const [exercisesPickerOpen, setExercisesPickerOpen] = useState(true)
@@ -377,28 +443,25 @@ function MotorQualityDetailPage({ coachId, onOpenStudent }) {
   const linkState = location.state && Object.keys(location.state).length > 0 ? location.state : undefined
   const canPersist = isFirebaseConfigured || typeof localStorage !== 'undefined'
   const storageMode = getMotorQualityExercisesStorageMode()
+  const composeActive = nameFocused || draftTitle.trim().length > 0
 
   const closeForm = () => {
     setForm(EMPTY_FORM)
     setEditingId(null)
-    setFormOpen(false)
     setFormError(null)
-  }
-
-  const openAddForm = () => {
-    setForm(EMPTY_FORM)
-    setEditingId(null)
-    setFormOpen(true)
-    setFormError(null)
-    setSaveNotice(null)
   }
 
   const openEditForm = (ex) => {
     setForm(exerciseToForm(ex))
     setEditingId(ex.id)
-    setFormOpen(true)
     setFormError(null)
     setSaveNotice(null)
+  }
+
+  const updateDraftTitle = (value) => {
+    setDraftTitle(value)
+    if (!value.trim()) setDraftIntent('')
+    setCreateError(null)
   }
 
   const updateField = (key, value) => {
@@ -406,9 +469,40 @@ function MotorQualityDetailPage({ coachId, onOpenStudent }) {
     setFormError(null)
   }
 
-  const handleSaveExercise = async (e) => {
+  const handleCreateExercise = async (e) => {
     e.preventDefault()
     if (!canPersist) {
+      setCreateError('Сохранение недоступно: нет Firebase и localStorage.')
+      return
+    }
+    setCreating(true)
+    setCreateError(null)
+    setSaveNotice(null)
+    try {
+      await addMotorQualityExercise(item.slug, {
+        ...EMPTY_FORM,
+        title: draftTitle,
+        intent: draftIntent,
+      })
+      setSaveNotice('Упражнение добавлено.')
+      if (getMotorQualityExercisesStorageMode() === 'local') {
+        setSaveNotice(
+          (prev) =>
+            `${prev ?? ''} Только на этом устройстве — опубликуйте firestore.rules для общего банка.`,
+        )
+      }
+      setDraftTitle('')
+      setDraftIntent('')
+    } catch (err) {
+      setCreateError(formatFirestoreErrorMessage(err))
+    } finally {
+      setCreating(false)
+    }
+  }
+
+  const handleSaveExercise = async (e) => {
+    e.preventDefault()
+    if (!canPersist || !editingId) {
       setFormError('Сохранение недоступно: нет Firebase и localStorage.')
       return
     }
@@ -416,13 +510,8 @@ function MotorQualityDetailPage({ coachId, onOpenStudent }) {
     setFormError(null)
     setSaveNotice(null)
     try {
-      if (editingId) {
-        await updateMotorQualityExercise(editingId, item.slug, form)
-        setSaveNotice('Изменения сохранены.')
-      } else {
-        await addMotorQualityExercise(item.slug, form)
-        setSaveNotice('Упражнение добавлено.')
-      }
+      await updateMotorQualityExercise(editingId, item.slug, form)
+      setSaveNotice('Изменения сохранены.')
       if (getMotorQualityExercisesStorageMode() === 'local') {
         setSaveNotice(
           (prev) =>
@@ -483,18 +572,24 @@ function MotorQualityDetailPage({ coachId, onOpenStudent }) {
         </header>
 
         <section className="space-y-1.5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className={vk.h2}>Упражнения</h2>
-            {canPersist ? (
-              <button
-                type="button"
-                onClick={() => (formOpen && !editingId ? closeForm() : openAddForm())}
-                className={vk.btnSecondary}
-              >
-                {formOpen && !editingId ? 'Скрыть' : 'Добавить'}
-              </button>
-            ) : null}
-          </div>
+          <h2 className={vk.h2}>Упражнения</h2>
+
+          {canPersist ? (
+            <ExerciseNameAdd
+              title={draftTitle}
+              intent={draftIntent}
+              saving={creating}
+              error={createError}
+              onTitleChange={updateDraftTitle}
+              onIntentChange={(value) => {
+                setDraftIntent(value)
+                setCreateError(null)
+              }}
+              onNameFocus={() => setNameFocused(true)}
+              onNameBlur={() => setNameFocused(false)}
+              onSubmit={handleCreateExercise}
+            />
+          ) : null}
 
           {selectedExercise && !exercisesPickerOpen ? (
             <div className={`${vk.cardPadded} space-y-1 py-2`}>
@@ -505,23 +600,13 @@ function MotorQualityDetailPage({ coachId, onOpenStudent }) {
                     <ExerciseContraindicationMark text={selectedExercise.contraindications} />
                   </div>
                 </div>
-              <button
-                type="button"
-                onClick={() => setExercisesPickerOpen(true)}
-                className={vk.btnCompactSecondary}
-              >
-                Сменить
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setSelectedExerciseId(null)
-                  setExercisesPickerOpen(true)
-                }}
-                className={vk.btnGhost}
-              >
-                Снять
-              </button>
+                <button
+                  type="button"
+                  onClick={() => setExercisesPickerOpen(true)}
+                  className={vk.btnCompactSecondary}
+                >
+                  Сменить
+                </button>
               </div>
               {hasExerciseContraindications(selectedExercise) ? (
                 <p className="text-[12px] leading-4 text-[#e64646]">
@@ -540,9 +625,8 @@ function MotorQualityDetailPage({ coachId, onOpenStudent }) {
 
           {saveNotice ? <p className={vk.success}>{saveNotice}</p> : null}
 
-          {formOpen && canPersist ? (
+          {editingId && canPersist ? (
             <ExerciseForm
-              title={editingId ? 'Редактирование' : 'Новое упражнение'}
               form={form}
               formError={formError}
               saving={saving}
@@ -552,11 +636,7 @@ function MotorQualityDetailPage({ coachId, onOpenStudent }) {
             />
           ) : null}
 
-          {(!selectedExercise || exercisesPickerOpen) && exercises.length === 0 ? (
-            <p className={vk.emptyState}>Пока пусто. Нажмите «Добавить».</p>
-          ) : null}
-
-          {(!selectedExercise || exercisesPickerOpen) && exercises.length > 0 ? (
+          {exercises.length > 0 && (!selectedExercise || exercisesPickerOpen) ? (
             <ul
               className={`space-y-1 ${selectedExercise ? 'max-h-40 overflow-y-auto rounded-[10px] border border-[#e7e8ec] bg-white p-1' : ''}`}
             >
@@ -585,7 +665,7 @@ function MotorQualityDetailPage({ coachId, onOpenStudent }) {
             </ul>
           ) : null}
 
-          {!selectedExercise ? (
+          {!selectedExercise && !composeActive ? (
             <p className={vk.mutedXs}>Выберите упражнение — ниже появятся спортсмены для отметки.</p>
           ) : null}
         </section>
@@ -646,23 +726,25 @@ function MotorQualityDetailPage({ coachId, onOpenStudent }) {
           </>
         )}
 
-        <section>
-          <h2 className={`mb-1.5 ${vk.h2}`}>Другие качества</h2>
-          <ul className="flex flex-wrap gap-1">
-            {catalog
-              .filter((q) => q.slug !== item.slug)
-              .map((q) => (
-                <li key={q.slug}>
-                  <Link
-                    to={{ pathname: `/qualities/${q.slug}`, state: linkState }}
-                    className={`inline-block rounded-lg px-2.5 py-1 text-[12px] font-medium ${vk.categoryTabIdle} border border-[#e7e8ec] active:bg-[#f5f6f8]`}
-                  >
-                    {q.title}
-                  </Link>
-                </li>
-              ))}
-          </ul>
-        </section>
+        {!composeActive ? (
+          <section>
+            <h2 className={`mb-1.5 ${vk.h2}`}>Другие качества</h2>
+            <ul className="flex flex-wrap gap-1">
+              {catalog
+                .filter((q) => q.slug !== item.slug)
+                .map((q) => (
+                  <li key={q.slug}>
+                    <Link
+                      to={{ pathname: `/qualities/${q.slug}`, state: linkState }}
+                      className={`inline-block rounded-lg px-2.5 py-1 text-[12px] font-medium ${vk.categoryTabIdle} border border-[#e7e8ec] active:bg-[#f5f6f8]`}
+                    >
+                      {q.title}
+                    </Link>
+                  </li>
+                ))}
+            </ul>
+          </section>
+        ) : null}
       </div>
     </main>
   )
